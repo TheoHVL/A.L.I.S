@@ -22,6 +22,7 @@ data: {"type":"fin"}
 
 ## Règles
 - Le code HTTP est toujours 200 dès que le flux a commencé : une erreur arrive comme événement `erreur`.
+- Si Ollama coupe la connexion au milieu de la réponse : les tokens déjà envoyés restent, puis un événement `erreur` (« La connexion avec le modèle a été interrompue »), et jamais de `fin`.
 - Un message vide ou trop long est refusé avant le flux (422).
 - L'échange n'est ajouté à l'historique qu'après `fin`. Après une `erreur` ou un Stop, l'historique ne change pas.
 - Stop : le front coupe la connexion (`AbortController`) ; le backend arrête de lire Ollama, qui arrête de générer.

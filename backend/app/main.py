@@ -1,4 +1,5 @@
 from collections.abc import AsyncIterator
+from contextlib import aclosing
 from typing import Literal
 
 import httpx
@@ -104,13 +105,19 @@ async def post_chat_stream(body: UserMessageRequest, request: Request):
     async def event_flow() -> AsyncIterator[str]:
         parts: list[str] = []
         try:
-            async for piece in stream_ollama(trimmed_history):
-                if await request.is_disconnected():
-                    return
-                parts.append(piece)
-                yield to_sse(TokenEvent(texte=piece))
+            async with aclosing(stream_ollama(trimmed_history)) as pieces:
+                async for piece in pieces:
+                    if await request.is_disconnected():
+                        return
+                    parts.append(piece)
+                    yield to_sse(TokenEvent(texte=piece))
         except (ConnectionError, httpx.ConnectError):
             yield to_sse(ErreurEvent(message="Le modèle local est indisponible"))
+            return
+        except httpx.TransportError:
+            yield to_sse(
+                ErreurEvent(message="La connexion avec le modèle a été interrompue")
+            )
             return
         except ResponseError as e:
             yield to_sse(ErreurEvent(message=f"Erreur du modèle : {e.error}"))
