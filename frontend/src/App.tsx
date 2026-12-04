@@ -44,17 +44,30 @@ function App() {
       })
 
       if (!response.ok) {
-        throw new Error(`Erreur serveur : ${response.status}`)
+        let message = "Le serveur est injoignable"     // valeur par défaut
+        try {
+          const corps = await response.json()   // Peut échouer si le backend est éteind
+          if (typeof corps.detail === "string") {
+            message = corps.detail                         // on remplace par le vrai texte
+          }
+        } catch {
+          // JSON illisible (backend éteint) : on garde le texte de secours
+        }
+        throw new Error(message)
       }
 
       const assistantMessage: Message = await response.json()
       setMessages((prev) => [...prev, assistantMessage])
       
     } catch (error) {
-      console.error("Erreur lors de l'envoi :", error)
+      let message = "Serveur injoignable"
+      if (error instanceof Error){
+        console.error("Erreur lors de l'envoi :", error.message)
+        message = error.message
+      } 
       setMessages((prev) => [
         ...prev, 
-        { role: "assistant", content: "Désolé, une erreur est survenue." }
+        { role: "assistant", content: message }
       ])
     }
   }
